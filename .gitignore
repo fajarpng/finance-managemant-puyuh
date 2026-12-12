@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# env with project keys
+.env

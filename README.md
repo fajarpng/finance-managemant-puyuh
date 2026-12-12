@@ -1,56 +1,57 @@
-# Welcome to your Expo app 👋
+# Puyuh Finance
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Mobile app (Expo / React Native) to record income and expenses for a burung puyuh farm.
+Record by typing, voice or receipt photo; Gemini AI turns it into transactions you confirm before saving.
+Ask questions in chat, export Excel by month or date range.
 
-## Get started
+Everything runs on free tiers: Supabase (database, login, photo storage, Edge Functions) and the Gemini API.
 
-1. Install dependencies
+## One-time setup
 
+1. **Supabase project** — create a free project at https://supabase.com/dashboard.
+   Copy *Project URL* and the *publishable (anon) key* from Project Settings > API.
+2. **Gemini key** — create a free key at https://aistudio.google.com/apikey.
+3. **App env** — `cp .env.example .env` and fill in the two Supabase values.
+4. **Backend** (run from this folder):
    ```bash
-   npm install
+   npx supabase login
+   npx supabase link --project-ref <your-project-ref>
+   npx supabase db push --remote                         # tables, RLS, receipts bucket (no Docker needed)
+   npx supabase secrets set GEMINI_API_KEY=<your-gemini-key>
+   npx supabase functions deploy parse chat
    ```
+   Optional: `npx supabase secrets set GEMINI_MODEL=<model-id>` to change model (default `gemini-3.5-flash-lite`).
+5. **Login email** — Supabase sends a confirmation email on sign-up. To skip it, turn off
+   Authentication > Sign In / Providers > Email > *Confirm email*.
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run on your phone
 
 ```bash
-npm run reset-project
+npm start
+```
+Install **Expo Go** on the phone and scan the QR code.
+
+Android APK (free EAS tier): `npx eas-cli@latest build -p android --profile preview`
+(first run `npx eas-cli@latest build:configure`; set the two `EXPO_PUBLIC_*` values as EAS environment variables).
+
+## Checks
+
+```bash
+npm test                 # app helpers + Excel output (Jest)
+npm run test:functions   # AI result validation + summaries (Deno)
+npx tsc --noEmit && npx expo lint
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Layout
 
-### Other setup steps
+- `src/app/` — screens: Beranda `(tabs)/index`, Catat `(tabs)/add`, Tanya AI `(tabs)/chat`, Ekspor `(tabs)/export`, `review`, `tx/[id]`, `login`
+- `src/lib/` — Supabase client, data access, Excel builder, money/date helpers
+- `supabase/migrations/` — schema, RLS, `tx_summary()` and receipts bucket
+- `supabase/functions/parse` — text / voice / photo -> transactions (saves nothing)
+- `supabase/functions/chat` — Q&A plus add/edit/delete proposals; runs as the logged-in user and never writes (the app saves after *Terapkan*)
+- `supabase/functions/_shared/` — categories and logic shared by the app and the functions
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Privacy note
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+On the Gemini free tier, Google may use what you send (text, voice, photos) to improve its products.
+Do not photograph ID cards or bank details. The paid tier does not use your data this way.
